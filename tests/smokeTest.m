@@ -1,13 +1,19 @@
 classdef smokeTest < matlab.unittest.TestCase
     %SMOKETEST Smoke tests for the packaged Cantera MATLAB toolbox.
+    %
+    % Cantera is loaded in-process, the toolbox's main mode. Set
+    % CANTERA_MATLAB_TEST_EXECUTION_MODE to "outofprocess" to test the fallback
+    % mode instead. Once loaded in-process, Cantera stays loaded until MATLAB
+    % exits, so all tests share a single load.
 
     properties
         ToolboxRoot string
         ExpectedCanteraVersion string
+        ExecutionMode string
     end
 
     methods (TestClassSetup)
-        function resolvePaths(testCase)
+        function setUpToolbox(testCase)
             testCase.ToolboxRoot = string(getenv("CANTERA_MATLAB_TOOLBOX_ROOT"));
             testCase.ExpectedCanteraVersion = inferExpectedCanteraVersion();
 
@@ -27,32 +33,21 @@ classdef smokeTest < matlab.unittest.TestCase
             testCase.addTeardown(@() path(oldPath));
             addpath(genpath(testCase.ToolboxRoot));
             addpath(fullfile(testCase.ToolboxRoot, "+ct", "+impl", "ctMatlab"));
-        end
-    end
 
-    methods (TestMethodSetup)
-        function unloadBeforeEachTest(~)
-            safeUnloadCantera();
-        end
-    end
-
-    methods (TestClassTeardown)
-        function unloadAfterTests(~)
-            safeUnloadCantera();
+            testCase.ExecutionMode = inferExecutionMode();
+            ct.load(testCase.ExecutionMode);
+            testCase.addTeardown(@unloadOutOfProcess);
         end
     end
 
     methods (Test)
-        function testLoadUnload(testCase)
-            ct.load();
-            ct.unload();
-
-            testCase.verifyTrue(true);
+        function testLoad(testCase)
+            testCase.verifyTrue(ct.isLoaded, "Cantera is not loaded.");
+            testCase.verifyEqual(string(ct.executionMode), testCase.ExecutionMode, ...
+                "Cantera is not loaded in the requested execution mode.");
         end
 
         function testVersion(testCase)
-            ct.load();
-
             actualVersion = string(ct.version());
 
             testCase.verifyNotEmpty(actualVersion, ...
@@ -71,8 +66,6 @@ classdef smokeTest < matlab.unittest.TestCase
         end
 
         function testCreateSolution(testCase)
-            ct.load();
-
             gas = ct.Solution("gri30.yaml");
 
             testCase.verifyClass(gas, "ct.Solution");
@@ -88,9 +81,17 @@ function version = inferExpectedCanteraVersion()
     end
 end
 
-function safeUnloadCantera()
-    try
+function mode = inferExecutionMode()
+    mode = strip(string(getenv("CANTERA_MATLAB_TEST_EXECUTION_MODE")));
+
+    if mode == ""
+        mode = "inprocess";
+    end
+end
+
+function unloadOutOfProcess()
+    % Cantera loaded in-process cannot be unloaded until MATLAB exits.
+    if ct.isLoaded && ct.executionMode == "outofprocess"
         ct.unload();
-    catch
     end
 end
