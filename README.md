@@ -156,7 +156,7 @@ repository root:
 | `buildtool stage`               | Copy the interface, samples, and data from `CANTERA_ROOT` into `TMP/`. |
 | `buildtool buildCanteraLibrary` | Build the self-contained Cantera library into `build/canteraLib/`. |
 | `buildtool buildInterface`      | Compile the C++ interface into the staged tree (depends on `stage` and `buildCanteraLibrary`). |
-| `buildtool test`                | Run smoke tests against the staged, built toolbox (depends on `buildInterface`). |
+| `buildtool test`                | Run smoke tests against the staged, built toolbox, loaded in-process (depends on `buildInterface`). Set `CANTERA_MATLAB_TEST_EXECUTION_MODE=outofprocess` to test the out-of-process fallback instead. |
 | `buildtool package`             | Build the `.mltbx`, binaries included, into `release/` (depends on `buildInterface`). |
 | `buildtool`                     | Run `test` and `package`, the default tasks.                       |
 
