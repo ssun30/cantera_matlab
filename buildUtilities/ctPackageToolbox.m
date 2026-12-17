@@ -17,8 +17,12 @@ function ctPackageToolbox(options)
 
     validateStageRoot(options.StageRoot);
 
+    if strlength(options.Version) == 0
+        error('No toolbox version given. Set TOOLBOX_VERSION, for example to 0.0.0 for a local build.');
+    end
+
     ver = regexp(options.Version, '\d+\.\d+\.\d+', 'match', 'once');
-    if isempty(ver)
+    if ismissing(ver)
         error('Could not parse semantic version from options.Version="%s"', options.Version);
     end
     fprintf('Building toolbox version: %s\n', ver);
